@@ -22,6 +22,12 @@ export interface ExportSettings {
   captureMode: ExportCaptureMode
 }
 
+export interface StatusBarSettings {
+  enabled: boolean
+  time: string
+  battery: number
+}
+
 export interface UiState {
   activeView: "editor" | "preview"
   showChrome: boolean
@@ -45,6 +51,7 @@ type Snapshot = {
   customGradient: CustomGradient
   exportSettings: ExportSettings
   mapboxToken: string
+  statusBar: StatusBarSettings
 }
 
 interface HistoryState {
@@ -66,6 +73,7 @@ interface ConversationStore {
   customGradient: CustomGradient
   exportSettings: ExportSettings
   mapboxToken: string
+  statusBar: StatusBarSettings
   ui: UiState
   history: HistoryState
   setLayout: (layoutId: LayoutId) => void
@@ -98,6 +106,7 @@ interface ConversationStore {
   setMessages: (messages: Message[]) => void
   setExportSettings: (settings: Partial<ExportSettings>) => void
   setMapboxToken: (token: string) => void
+  setStatusBar: (updates: Partial<StatusBarSettings>) => void
   setUi: (updates: Partial<UiState>) => void
   resetConversation: () => void
   loadConversation: (conversation: Conversation) => void
@@ -268,6 +277,12 @@ const defaultExportSettings: ExportSettings = {
   captureMode: "viewport",
 }
 
+const defaultStatusBar: StatusBarSettings = {
+  enabled: true,
+  time: "9:41",
+  battery: 100,
+}
+
 const defaultUiState: UiState = {
   activeView: "editor",
   showChrome: true,
@@ -295,6 +310,7 @@ const buildSnapshot = (state: ConversationStore): Snapshot => ({
   customGradient: state.customGradient,
   exportSettings: state.exportSettings,
   mapboxToken: state.mapboxToken,
+  statusBar: state.statusBar,
 })
 
 let lastHistoryKey: string | null = null
@@ -367,6 +383,7 @@ export const useConversationStore = create<ConversationStore>()(
       customGradient: defaultCustomGradient,
       exportSettings: defaultExportSettings,
       mapboxToken: "",
+      statusBar: defaultStatusBar,
       ui: defaultUiState,
       history: { past: [], future: [] },
       setLayout: (layoutId) =>
@@ -523,6 +540,11 @@ export const useConversationStore = create<ConversationStore>()(
         })),
       setMapboxToken: (token) =>
         set((state) => ({ mapboxToken: token, history: pushHistory(state, "mapbox-token") })),
+      setStatusBar: (updates) =>
+        set((state) => ({
+          statusBar: { ...state.statusBar, ...updates },
+          history: pushHistory(state, `status-bar:${Object.keys(updates).join()}`),
+        })),
       setUi: (updates) => set((state) => ({ ui: { ...state.ui, ...updates } })),
       resetConversation: () =>
         set((state) => ({
@@ -538,6 +560,7 @@ export const useConversationStore = create<ConversationStore>()(
           backgroundGradient: "",
           customGradient: defaultCustomGradient,
           exportSettings: { ...defaultExportSettings },
+          statusBar: defaultStatusBar,
           ui: { ...defaultUiState, activeView: state.ui.activeView },
           history: pushHistory(state),
         })),
@@ -615,6 +638,7 @@ export const useConversationStore = create<ConversationStore>()(
         customGradient: state.customGradient,
         exportSettings: state.exportSettings,
         mapboxToken: state.mapboxToken,
+        statusBar: state.statusBar,
       }),
     },
   ),

@@ -1,7 +1,8 @@
+import { useMemo } from "react"
 import { Download, Loader2 } from "lucide-react"
 import type { ChatExporter } from "@/hooks/useChatPreview"
 import { useConversationStore } from "@/store/conversationStore"
-import { buildDownloadName, downloadDataUrls } from "@/utils/export"
+import { buildDownloadName, buildScreenshotStamp, downloadDataUrls } from "@/utils/export"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -20,6 +21,9 @@ export const ExportPreviewDialog = ({ exporter, summary }: ExportPreviewDialogPr
   const format = useConversationStore((state) => state.exportSettings.format)
   const { preview } = exporter
   const isSequence = preview.urls.length > 1
+  // Every screen in this preview batch shares one stamp so the names only differ by screen number.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- regenerate only when a new export replaces preview.urls
+  const stamp = useMemo(() => buildScreenshotStamp(), [preview.urls])
 
   return (
     <Dialog open={preview.open} onOpenChange={(open) => !open && exporter.closePreview()}>
@@ -53,7 +57,7 @@ export const ExportPreviewDialog = ({ exporter, summary }: ExportPreviewDialogPr
                     Screen {index + 1}
                     <a
                       href={url}
-                      download={buildDownloadName(format, index)}
+                      download={buildDownloadName(format, index, stamp)}
                       className="font-medium text-black hover:underline"
                     >
                       Download
@@ -70,7 +74,7 @@ export const ExportPreviewDialog = ({ exporter, summary }: ExportPreviewDialogPr
           </Button>
           <Button
             disabled={!preview.urls.length}
-            onClick={() => downloadDataUrls(preview.urls, format)}
+            onClick={() => downloadDataUrls(preview.urls, format, stamp)}
           >
             <Download className="h-4 w-4" />
             {isSequence ? `Download all ${preview.urls.length}` : "Download"}

@@ -52,19 +52,36 @@ const getFontEmbedCss = () => {
   return fontEmbedCssPromise
 }
 
-export const buildDownloadName = (format: ExportFormat, index?: number) => {
-  const extension = format === "jpeg" ? "jpg" : "png"
-  if (index === undefined) {
-    return `chat-export.${extension}`
-  }
-  return `chat-export-${String(index + 1).padStart(2, "0")}.${extension}`
+const pad2 = (value: number) => String(value).padStart(2, "0")
+
+const randomHex = (byteLength: number) => {
+  const bytes = new Uint8Array(byteLength)
+  crypto.getRandomValues(bytes)
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")
 }
 
-export const downloadDataUrls = (dataUrls: string[], format: ExportFormat) => {
+// Mirrors `screenshot-$(date +%Y%m%d%H%M%S)_$(openssl rand -hex 5)`.
+export const buildScreenshotStamp = () => {
+  const now = new Date()
+  const date = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}`
+  const time = `${pad2(now.getHours())}${pad2(now.getMinutes())}${pad2(now.getSeconds())}`
+  return `${date}${time}_${randomHex(5)}`
+}
+
+export const buildDownloadName = (format: ExportFormat, index?: number, stamp = buildScreenshotStamp()) => {
+  const extension = format === "jpeg" ? "jpg" : "png"
+  const base = `screenshot-${stamp}`
+  if (index === undefined) {
+    return `${base}.${extension}`
+  }
+  return `${base}-${String(index + 1).padStart(2, "0")}.${extension}`
+}
+
+export const downloadDataUrls = (dataUrls: string[], format: ExportFormat, stamp = buildScreenshotStamp()) => {
   dataUrls.forEach((dataUrl, index) => {
     const link = document.createElement("a")
     link.href = dataUrl
-    link.download = buildDownloadName(format, dataUrls.length > 1 ? index : undefined)
+    link.download = buildDownloadName(format, dataUrls.length > 1 ? index : undefined, stamp)
     link.click()
   })
 }

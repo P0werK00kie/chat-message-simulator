@@ -18,6 +18,7 @@ import type { ExportCaptureMode } from "@/store/conversationStore"
 import { ChatLayout } from "@/components/layout/ChatLayout"
 import { LayoutSelector } from "@/components/layout/LayoutSelector"
 import { SafariChrome } from "@/components/browser/SafariChrome"
+import { StatusBar } from "@/components/chat/StatusBar"
 import { Button } from "@/components/ui/button"
 import { Segmented } from "@/components/ui/segmented"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -41,6 +42,7 @@ export const PreviewPane = ({ preview, className }: PreviewPaneProps) => {
   const backgroundImageOpacity = useConversationStore((state) => state.backgroundImageOpacity)
   const backgroundColor = useConversationStore((state) => state.backgroundColor)
   const backgroundGradient = useConversationStore((state) => state.backgroundGradient)
+  const statusBar = useConversationStore((state) => state.statusBar)
   const mapboxToken = useMapboxToken()
   const ui = useConversationStore((state) => state.ui)
   const setUi = useConversationStore((state) => state.setUi)
@@ -78,6 +80,35 @@ export const PreviewPane = ({ preview, className }: PreviewPaneProps) => {
   }
   const setZoom = (zoom: number) => setUi({ zoom: clamp(zoom, 0.25, 2) })
   const browserVariant = exportSettings.width >= 900 ? "desktop" : "mobile"
+  // The status bar sits above the whole phone screen, so it goes above the Safari frame too, not inside it.
+  const statusBarTextColor = viewMode === "browser" ? (themeId === "dark" ? "#f5f5f5" : "#171717") : theme.colors.headerText
+  const statusBarBackground =
+    viewMode === "browser"
+      ? themeId === "dark"
+        ? "#262626"
+        : "#e5e5e5"
+      : backgroundGradient || backgroundColor || theme.colors.background
+  const phoneContent = (
+    conversationMode: "scroll" | "expanded",
+    refs?: { containerRef?: React.Ref<HTMLDivElement>; contentRef?: React.Ref<HTMLDivElement> },
+  ) =>
+    viewMode === "browser" ? (
+      <SafariChrome url={browserUrl} variant={browserVariant} themeId={themeId}>
+        <ChatLayout
+          {...sharedLayoutProps}
+          conversationMode={conversationMode}
+          conversationContainerRef={refs?.containerRef}
+          conversationContentRef={refs?.contentRef}
+        />
+      </SafariChrome>
+    ) : (
+      <ChatLayout
+        {...sharedLayoutProps}
+        conversationMode={conversationMode}
+        conversationContainerRef={refs?.containerRef}
+        conversationContentRef={refs?.contentRef}
+      />
+    )
 
   return (
     <section className={cn("relative flex min-h-0 min-w-0 flex-1 flex-col", className)}>
@@ -173,25 +204,17 @@ export const PreviewPane = ({ preview, className }: PreviewPaneProps) => {
             >
               <div
                 ref={exportRef}
+                className="flex flex-col overflow-hidden"
                 style={{ width: exportSettings.width, height: exportSettings.height }}
               >
-                {viewMode === "browser" ? (
-                  <SafariChrome url={browserUrl} variant={browserVariant} themeId={themeId}>
-                    <ChatLayout
-                      {...sharedLayoutProps}
-                      conversationMode="scroll"
-                      conversationContainerRef={conversationRef}
-                      conversationContentRef={conversationContentRef}
-                    />
-                  </SafariChrome>
-                ) : (
-                  <ChatLayout
-                    {...sharedLayoutProps}
-                    conversationMode="scroll"
-                    conversationContainerRef={conversationRef}
-                    conversationContentRef={conversationContentRef}
-                  />
-                )}
+                {statusBar.enabled ? (
+                  <div className="shrink-0" style={{ backgroundColor: statusBarBackground }}>
+                    <StatusBar time={statusBar.time} batteryPercent={statusBar.battery} textColor={statusBarTextColor} />
+                  </div>
+                ) : null}
+                <div className="relative min-h-0 flex-1">
+                  {phoneContent("scroll", { containerRef: conversationRef, contentRef: conversationContentRef })}
+                </div>
               </div>
             </div>
           </div>
@@ -227,15 +250,15 @@ export const PreviewPane = ({ preview, className }: PreviewPaneProps) => {
           <div aria-hidden="true" className="pointer-events-none fixed top-0 left-[-10000px]">
             <div
               ref={fullExportRef}
+              className="flex flex-col overflow-hidden"
               style={{ width: exportSettings.width, height: resolvedHeight }}
             >
-              {viewMode === "browser" ? (
-                <SafariChrome url={browserUrl} variant={browserVariant} themeId={themeId}>
-                  <ChatLayout {...sharedLayoutProps} conversationMode="expanded" />
-                </SafariChrome>
-              ) : (
-                <ChatLayout {...sharedLayoutProps} conversationMode="expanded" />
-              )}
+              {statusBar.enabled ? (
+                <div className="shrink-0" style={{ backgroundColor: statusBarBackground }}>
+                  <StatusBar time={statusBar.time} batteryPercent={statusBar.battery} textColor={statusBarTextColor} />
+                </div>
+              ) : null}
+              <div className="relative min-h-0 flex-1">{phoneContent("expanded")}</div>
             </div>
           </div>
         ) : null}

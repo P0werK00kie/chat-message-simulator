@@ -50,6 +50,8 @@ export const SettingsPanel = () => {
   const clearBackgroundFill = useConversationStore((state) => state.clearBackgroundFill)
   const mapboxToken = useConversationStore((state) => state.mapboxToken)
   const setMapboxToken = useConversationStore((state) => state.setMapboxToken)
+  const statusBar = useConversationStore((state) => state.statusBar)
+  const setStatusBar = useConversationStore((state) => state.setStatusBar)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [fillMode, setFillMode] = useState<"solid" | "gradient">(backgroundGradient ? "gradient" : "solid")
   const [prevFill, setPrevFill] = useState({ backgroundColor, backgroundGradient })
@@ -134,6 +136,44 @@ export const SettingsPanel = () => {
           </span>
           <Switch checked={showChrome} onCheckedChange={(value) => setUi({ showChrome: value })} />
         </label>
+      </Section>
+
+      <Section title="Status Bar" hint="The phone's time, service, Wi-Fi, and battery indicator.">
+        <label className="flex items-center justify-between gap-3">
+          <span className="text-sm text-neutral-600">Show status bar</span>
+          <Switch
+            checked={statusBar.enabled}
+            onCheckedChange={(value) => setStatusBar({ enabled: value })}
+          />
+        </label>
+        <div className={cn("space-y-3", !statusBar.enabled && "opacity-50")}>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm text-neutral-600">Time</span>
+            <Input
+              value={statusBar.time}
+              onChange={(event) => setStatusBar({ time: event.target.value })}
+              placeholder="9:41"
+              disabled={!statusBar.enabled}
+              className="h-9 w-24 text-right tabular-nums"
+              aria-label="Status bar time"
+            />
+          </div>
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-xs text-neutral-500">
+              <span>Battery</span>
+              <span className="tabular-nums">{Math.round(statusBar.battery)}%</span>
+            </div>
+            <Slider
+              min={0}
+              max={100}
+              step={1}
+              value={[statusBar.battery]}
+              onValueChange={(value) => setStatusBar({ battery: value[0] })}
+              disabled={!statusBar.enabled}
+              aria-label="Status bar battery percentage"
+            />
+          </div>
+        </div>
       </Section>
 
       <Section title="Wallpaper" hint="Drop an image below, or pick a solid color or gradient.">
