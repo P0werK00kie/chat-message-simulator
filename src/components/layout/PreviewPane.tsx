@@ -9,9 +9,12 @@ import {
   Moon,
   PanelTop,
   Plus,
+  Square,
   Sun,
+  Video,
 } from "lucide-react"
 import type { ChatPreview } from "@/hooks/useChatPreview"
+import { useScreenRecorder } from "@/hooks/useScreenRecorder"
 import { getLayoutConfig } from "@/constants/layouts"
 import { useConversationStore, useMapboxToken } from "@/store/conversationStore"
 import type { ExportCaptureMode } from "@/store/conversationStore"
@@ -50,6 +53,7 @@ export const PreviewPane = ({ preview, className }: PreviewPaneProps) => {
   const exportSettings = useConversationStore((state) => state.exportSettings)
   const setExportSettings = useConversationStore((state) => state.setExportSettings)
 
+  const recorder = useScreenRecorder()
   const { appliedScale, metrics, resolvedHeight, screenCount, exporter } = preview
   const {
     containerRef,
@@ -289,6 +293,42 @@ export const PreviewPane = ({ preview, className }: PreviewPaneProps) => {
           {describeExport(exportSettings, resolvedHeight, screenCount)}
         </button>
         <div className="ml-auto flex items-center gap-2">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant={recorder.isRecording ? "destructive" : "outline"}
+                size="sm"
+                disabled={!recorder.isSupported}
+                onClick={() => {
+                  if (recorder.isRecording) {
+                    recorder.stop()
+                  } else if (exportRef.current) {
+                    recorder.start(exportRef.current, exportSettings.width, exportSettings.height)
+                  }
+                }}
+              >
+                {recorder.isRecording ? (
+                  <>
+                    <Square className="h-4 w-4 animate-pulse fill-current" />
+                    Stop
+                  </>
+                ) : (
+                  <>
+                    <Video className="h-4 w-4" />
+                    Record
+                  </>
+                )}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              {recorder.isSupported
+                ? recorder.isRecording
+                  ? "Stop recording and download the video"
+                  : "Record the phone screen as a video"
+                : "Screen recording isn't supported in this browser"}
+            </TooltipContent>
+          </Tooltip>
+          <div className="h-4 w-px bg-neutral-200" />
           <Button
             variant="outline"
             size="sm"
