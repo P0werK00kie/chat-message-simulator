@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { SocialIcon, socialPlatforms } from "@/components/ui/social-icons"
 import { geocodeAddress, getStaticMapUrl } from "@/utils/mapbox"
 
 interface ProfileDialogProps {
@@ -193,6 +194,44 @@ export const ProfileDialog = ({ participant, onOpenChange, onChange }: ProfileDi
                     className="h-28 w-full rounded-lg border border-neutral-200 object-cover"
                   />
                 ) : null}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label>Connected Accounts</Label>
+                <div className="space-y-2">
+                  {socialPlatforms.map(({ key, label }) => (
+                    <div key={key} className="flex items-center gap-2">
+                      <SocialIcon platform={key} />
+                      <Input
+                        value={participant.connectedAccounts?.[key] ?? ""}
+                        onChange={(event) =>
+                          onChange(participant.id, {
+                            connectedAccounts: {
+                              ...participant.connectedAccounts,
+                              [key]: sanitizeUsername(event.target.value),
+                            },
+                          })
+                        }
+                        placeholder={`${label} username`}
+                        className="flex-1"
+                      />
+                      {participant.connectedAccounts?.[key] ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`Remove ${label}`}
+                          onClick={() => {
+                            const { [key]: _removed, ...rest } = participant.connectedAccounts ?? {}
+                            onChange(participant.id, { connectedAccounts: rest })
+                          }}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           </>

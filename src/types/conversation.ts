@@ -8,6 +8,10 @@ export interface ParticipantLocation {
   lng: number
 }
 
+export type SocialPlatform = "facebook" | "instagram" | "tiktok" | "snapchat"
+
+export type ConnectedAccounts = Partial<Record<SocialPlatform, string>>
+
 export interface Participant {
   id: string
   name: string
@@ -18,6 +22,7 @@ export interface Participant {
   color: string
   lastActive?: string
   location?: ParticipantLocation
+  connectedAccounts?: ConnectedAccounts
 }
 
 export interface ConversationMetadata {

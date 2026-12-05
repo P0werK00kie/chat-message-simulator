@@ -1,30 +1,28 @@
-import { ArrowLeft, Ban, ChevronLeft, Flag, MapPin, ShieldCheck, UserMinus } from "lucide-react"
+import { ArrowLeft, Ban, ChevronLeft, MapPin, ShieldCheck, UserMinus } from "lucide-react"
 import type { Participant } from "@/types/conversation"
 import type { LayoutConfig, LayoutTheme } from "@/types/layout"
 import { ParticipantAvatar } from "@/components/ui/participant-avatar"
+import { SocialIcon, socialPlatforms } from "@/components/ui/social-icons"
 import { VerifiedBadge } from "@/components/ui/verified-badge"
 import { getStaticMapUrl } from "@/utils/mapbox"
 import { formatNearAddress } from "@/utils/helpers"
 
 const contactActions = [
-  { key: "report", label: "Report", icon: Flag },
-  { key: "block", label: "Block", icon: Ban },
+  { key: "block", label: "Report / Block", icon: Ban },
   { key: "removeFriend", label: "Remove Friend", icon: UserMinus },
 ] as const
 
-// Distinct, theme-aware colors so the three actions read at a glance: amber for a soft
-// warning, red for the two destructive ones, muted slate kept apart from the accent color.
+// Distinct, theme-aware colors so the two actions read at a glance: red for the
+// destructive report/block action, muted slate kept apart from the accent color.
 const contactActionPalette: Record<
   "light" | "dark",
   Record<(typeof contactActions)[number]["key"], { bg: string; fg: string }>
 > = {
   light: {
-    report: { bg: "#fef3c7", fg: "#b45309" },
     block: { bg: "#fee2e2", fg: "#b91c1c" },
     removeFriend: { bg: "#f1f5f9", fg: "#334155" },
   },
   dark: {
-    report: { bg: "rgba(245, 158, 11, 0.16)", fg: "#fbbf24" },
     block: { bg: "rgba(239, 68, 68, 0.16)", fg: "#f87171" },
     removeFriend: { bg: "rgba(148, 163, 184, 0.16)", fg: "#cbd5e1" },
   },
@@ -121,6 +119,35 @@ export const ProfileScreen = ({
             <p className="mt-1 px-0.5 text-sm" title={participant.location.address}>
               {formatNearAddress(participant.location.address)}
             </p>
+          </div>
+        ) : null}
+
+        {participant.connectedAccounts && Object.keys(participant.connectedAccounts).length > 0 ? (
+          <div className="mt-3 w-full max-w-[280px] text-left">
+            <p
+              className="mb-1 px-0.5 text-xs font-semibold tracking-wide uppercase"
+              style={{ color: theme.colors.muted }}
+            >
+              Connected Accounts
+            </p>
+            <div
+              className="divide-y rounded-xl"
+              style={{ border: `1px solid ${theme.colors.border}`, borderColor: theme.colors.border }}
+            >
+              {socialPlatforms
+                .filter(({ key }) => participant.connectedAccounts?.[key])
+                .map(({ key, label }) => (
+                  <div key={key} className="flex items-center gap-2 px-3 py-2" style={{ borderColor: theme.colors.border }}>
+                    <SocialIcon platform={key} />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium">{label}</p>
+                      <p className="truncate text-xs" style={{ color: theme.colors.muted }}>
+                        @{participant.connectedAccounts?.[key]}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+            </div>
           </div>
         ) : null}
 
